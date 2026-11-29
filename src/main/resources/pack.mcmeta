@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "AENX BrokenWorld",
+    "pack_format": 34,
+    "supported_formats": [15, 99]
+  }
+}

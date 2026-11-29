@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.aenx.brokenworld.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AmethystGeodeFeatureMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

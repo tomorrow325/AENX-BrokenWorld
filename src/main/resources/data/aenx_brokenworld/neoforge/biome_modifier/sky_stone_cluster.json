@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "aenx_brokenworld:sky_stone_cluster",
+  "step": "top_layer_modification"
+}

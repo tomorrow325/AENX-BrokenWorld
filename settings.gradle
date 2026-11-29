@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        // 离线开发机：本机 maven.neoforged.net 的 TLS 连接会被重置，
+        // 而 Gradle 里网络错误是致命的（不会自动跳到下一个仓库），所以本地镜像必须排第一。
+        // 网络可达的机器（无 _maven 目录）自动跳过镜像，走 gradlePluginPortal + 官方仓库。
+        def localMirror = new File(settingsDir, "_maven")
+        if (localMirror.isDirectory()) {
+            maven {
+                name = "LocalMirror"
+                url = localMirror.getCanonicalFile().toURI()
+            }
+        }
+        gradlePluginPortal()
+        maven { url = "https://maven.neoforged.net/releases" }
+    }
+}
+
+rootProject.name = 'AENX-BrokenWorld-1.21.1'

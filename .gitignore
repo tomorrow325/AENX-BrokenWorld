@@ -1,0 +1,43 @@
+# ---- 构建产物 ----
+build/
+.gradle/
+build_out.txt
+
+# 源码备份（本地临时文件）
+*.bak_*
+*.bak2_*
+*.bak3_*
+
+# ---- 本地依赖 ----
+# 本地 Maven 镜像（约 474MB，仅本机离线构建用，绝不入库）
+_maven/
+# 第三方模组 jar（编译期 compileOnly 用；版权归各自作者，不入库）
+libs/
+
+# ---- IDE / 运行目录 ----
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+run/
+runs/
+out/
+src/generated/
+
+# ---- 系统 ----
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 其他 agent 的构建日志
+build_out_dsh.txt
+
+# Python 缓存
+__pycache__/
+
+# ---- 基准 / 测量产物（世界存档、region、JFR 采样；均可由种子+构建再生，~300MB 不入库） ----
+run-bench*/
+_bench-data/
+logs/
+_tools/classes/

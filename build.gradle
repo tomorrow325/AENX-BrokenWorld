@@ -1,0 +1,118 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.146'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = 'AENX-BrokenWorld-1.21.1'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        data {
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+    }
+
+    mods {
+        "$mod_id" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+repositories {
+    // 本地镜像（若存在）必须排第一：离线开发机上 NeoForged 的构件全部从这里取。
+    if (file("_maven").isDirectory()) {
+        maven {
+            name = "LocalMirror"
+            url = project.file("_maven")
+        }
+    }
+    flatDir { dir "libs" }
+    mavenCentral()
+    maven {
+        name = "FabricMC"
+        url = "https://maven.fabricmc.net/"
+    }
+    maven {
+        name = "MinecraftLibraries"
+        url = "https://libraries.minecraft.net/"
+    }
+}
+
+if (file("_maven").isDirectory()) {
+    repositories.removeAll {
+        it instanceof MavenArtifactRepository && it.url.toString().contains("neoforged.net")
+    }
+}
+
+// 开发运行期（run/mods）要加载的模组 jar。
+// ★ 本模组【不需要 AE2】；SkyblockBuilder 仅在测试 broken_skyblock 生成器 /
+//   遗留维度 aenx_brokenworld:overworld_broken 时才需要（+ 其传递依赖 LibX）。
+def devModJars = [
+        "libs/[空岛建立者] SkyblockBuilder-21.1.37.jar",
+        "libs/LibX-1.21.1-6.0.15.jar",
+]
+
+dependencies {
+    // 编译期可见：BrokenSkyblockChunkGenerator 直接继承 SkyblockBuilder 的生成器基类。
+    // 玩家环境由整合包提供该模组（mods.toml 声明为 optional，未装则不注册该生成器）。
+    compileOnly files(devModJars[0])
+}
+
+// 把 dev 运行需要的模组 jar 同步进 run/mods/。
+tasks.register('syncDevMods', Copy) {
+    group = 'build'
+    description = '把 libs/ 里的开发运行模组 jar 同步到 run/mods/（FML 只从 mods 文件夹发现模组）'
+    from(devModJars)
+    into('run/mods')
+}
+
+tasks.matching { it.name in ['runClient', 'runServer'] }.configureEach {
+    dependsOn 'syncDevMods'
+}
+
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = "UTF-8"
+    options.compilerArgs << "-Xmaxerrs" << "2000"
+    options.compilerArgs << "-Xmaxwarns" << "200"
+}

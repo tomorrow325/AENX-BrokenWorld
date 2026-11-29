@@ -1,0 +1,62 @@
+schema: spec-driven
+
+context: |
+  Language: zh
+  All artifacts must be written in zh.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  ## 项目是什么
+  AENX BrokenWorld —— Minecraft NeoForge 1.21.1 的「破碎世界」地形模组，
+  从 Maixr Core 2.4.0 拆分而来（2026-11）。
+  modid: aenx_brokenworld，命名空间: aenx_brokenworld，版本 1.0.0。
+  Java 21 + ModDevGradle 2.0.146 + NeoForge 21.1.234 + Minecraft 1.21.1。
+  构建：./gradlew build；产物 build/libs/AENX-BrokenWorld-1.21.1-1.0.0.jar。
+
+  ## ★ 与 Maixr Core 的关系
+  - 玩偶 / 配方 / 命令 / bench 留在 Maixr Core（modid maixr），本模组不含。
+  - 本模组【不依赖 AE2】：拆出时把 ae2:sky_stone_block 换成了原版方块
+    （高空带宿主 minecraft:smooth_basalt、碎屑带结晶 minecraft:calcite）。
+  - SkyblockBuilder 是【可选】依赖：仅 broken_skyblock 生成器与遗留维度
+    aenx_brokenworld:overworld_broken 需要；ChunkGenerators.register 里有
+    ModList.isLoaded("skyblockbuilder") 守卫。
+  - 不保留 maixr: 别名。旧存档（<= Maixr Core 2.4.0）需用 _tools/migrate_maixr_save.py
+    离线迁移（NeoForge 1.21.1 已移除 MissingMappingsEvent，无法在线重映射）。
+
+  ## 当前能力（capability: broken-world-type）
+  统一碎裂场主世界 BrokenOverworldChunkGenerator（全图统一碎裂水平
+  UNIFORM_BAND=2.0，无平静区、无渐变虚空；同种子同坐标确定性）；
+  碎裂在 vanilla 密度管线内求值（不覆写 fillFromNoise/buildSurface/applyCarvers）；
+  天空结构 SkyStructurePlacer（1/100 区块、y≥201、dry-run 搬移校验、BIOMES 阶段 maskSkyReferences 屏蔽 Beardifier 地基）；
+  空域浮岩 SkyStoneClusterFeature（天隙矿脉：origin y=-50~300、4x4 区块单元一道、96~224 格跨区块协作、
+  宿主按 y 分带 深板岩/石头/smooth_basalt 15%、矿石矿囊每囊独立抽种并按模组过滤）；
+  出生点由 BrokenSpawnSearch 接管（碎裂场掩码预筛 + 真实区块校验，仅新世界）；
+  碎裂场仅作用于主世界（下界/末地为原版生成）；
+  通行与补给：裂缝桥 CrackBridges（生成期常开、纯本区块）+ 碎片道路网 FragmentRoadNetwork
+  （bridgesEnabled 默认关、A* 寻路、SavedData key aenx_brokenworld_road_network、tick 补建）
+  + 伴生岛 SurfaceLakes（六型确定性分派，全部悬空于 y=250~300，放置前查高空净空）；
+  悬空晶洞三层治理（mixin 生成拦截 / 生成期 VoidDebrisCleanup / 加载期 GeodeBlobCleanup，
+  geodeCleanupEnabled 默认关）；碎屑子层平滑抖动 Voronoi。
+
+  ## 代码规范（1.21.1 硬规则）
+  - Registries.CHUNK_GENERATOR 的值类型是 MapCodec<? extends ChunkGenerator>，
+    自定义生成器必须注册 MapCodec（声明成 Codec 会 ClassCastException，症状是创建世界页面卡住）。
+  - Registries.DENSITY_FUNCTION_TYPE 同理，必须 MapCodec。
+  - net.minecraft.client.* 类引用只允许出现在 com/aenx/brokenworld/client/ 与
+    @EventBusSubscriber(value = Dist.CLIENT) 中，专用服务端才能安全加载。
+  - 注册统一在 AenxBrokenWorldMod 构造器里挂各 DeferredRegister 与事件监听
+    （FEATURES / ChunkGenerators / DensityFunctions / BridgeEvents / FragmentRoadNetwork tick /
+    BrokenSpawnSearch 两段挂点）。
+  - 配置统一走 BrokenConfig（config/aenx_brokenworld-common.toml）。
+
+  ## 依赖与构建
+  - compileOnly libs/：[空岛建立者] SkyblockBuilder-21.1.37.jar（可选功能）；
+    LibX-1.21.1-6.0.15.jar（其传递依赖，仅 dev 运行需要）。
+    ★ 不要引入 AE2。
+  - settings.gradle/build.gradle：本地 _maven 镜像必须排第一，并显式移除 neoforged.net 远程仓库。
+
+  ## 文档规范
+  - README.md 只放功能概览、构建说明与【旧存档迁移步骤】。
+  - _docs/破碎世界.md 是地形设计与踩坑全记录（改地形前必读）；
+    _docs/生成性能测量.md 是测量口径陷阱（/maixr bench 命令本体在 Maixr Core）。
+  - 文档中引用的常量值（概率、阈值、y 范围等）必须与代码常量一致；改代码同步改文档。
+  - 文档要记录"为什么这样做"与踩过的坑，保持与现行实现一致，过时章节删除或明确标注历史。

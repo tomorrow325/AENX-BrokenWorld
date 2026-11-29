@@ -1,0 +1,41 @@
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "${mod_license}"
+
+# 客户端 mixin：把「破碎」设为新建世界的默认类型（只改创建界面的初始选中项）
+[[mixins]]
+config = "aenx_brokenworld.mixins.json"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+authors = "${mod_authors}"
+description = '''${mod_description}'''
+
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+# 可选：仅 broken_skyblock 生成器与遗留维度 aenx_brokenworld:overworld_broken 需要；
+# 未安装时该生成器不注册，其余地形功能（破碎主世界 / 天空结构 / 矿脉 / 连桥）完全正常。
+[[dependencies.${mod_id}]]
+modId = "skyblockbuilder"
+type = "optional"
+versionRange = "[21.1,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# 通用（双端）mixin：破碎世界不生成紫水晶洞
+[[mixins]]
+config = "aenx_brokenworld.common.mixins.json"

@@ -1,0 +1,45 @@
+{
+  "_comment": [
+    "空域浮岩 —— 破碎世界天空中的天隙矿脉。",
+    "",
+    "★ 只对『破碎』与『空岛』世界类型生效（生成器类型判断，见 SkyStoneClusterFeature）。",
+    "",
+    "chance=1：本 Feature 每个区块都跑——天隙矿脉为 4x4 区块单元网格",
+    "  （每单元一道、长 96~224 格），各区块协作放置自己可写范围内的片段，",
+    "  稀有度由单元网格决定，不是这里的 rarity_filter。",
+    "",
+    "height_range 与代码常量 VEIN_MIN_Y(-50) / VEIN_MAX_Y(300) 保持一致：",
+    "  它是 placement 阶段决定 origin y 的位置修饰器，而矿脉 origin 的 y",
+    "  实际上由「世界种子 + 单元坐标」在代码里派生（buildVein / veinOrigin），",
+    "  Feature 不使用 ctx.origin().getY() 决定任何形态或宿主——",
+    "  因此本区间只是边界声明，不是有效约束。改代码常量时请同步本文件。",
+    "",
+    "v7：陨石团簇分支已删除，天空石改为高空带的矿脉宿主",
+    "  （origin y >= SKY_STONE_MIN_Y(180) 时按 SKY_STONE_SHARE(0.15) 抽成整脉天空石）。"
+  ],
+  "feature": "aenx_brokenworld:sky_stone_cluster",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 1
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:height_range",
+      "height": {
+        "type": "minecraft:uniform",
+        "min_inclusive": {
+          "absolute": -50
+        },
+        "max_inclusive": {
+          "absolute": 300
+        }
+      }
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

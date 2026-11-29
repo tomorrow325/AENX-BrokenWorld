@@ -1,0 +1,52 @@
+{
+  "_comment": [
+    "「破碎」世界类型。",
+    "",
+    "★ 主世界【本身就是破碎世界】：逐方块碎裂场（v2.0 重写）。",
+    "   settings 指向 aenx_brokenworld:broken_overworld —— final_density 外裹 aenx_brokenworld:fracture 碎裂掩码，",
+    "   四带静滞渐变（平静 0~1024 / 裂缝 1024~3072 / 碎块 3072~6144 / 碎屑 6144+），",
+    "   板块垂直漂移由 aenx_brokenworld:plate_displace 完成。地形碎了，但建筑遗迹照常完整落地",
+    "   （悬空遗迹 —— 结构放置与地形密度无关）。",
+    "",
+    "★ 下界/末地为原版生成：settings 直接指向 minecraft:nether / minecraft:end",
+    "   （碎裂场 ONLY 作用于主世界；旧 aenx_brokenworld:broken_nether / broken_end 已删除）。",
+    "",
+    "   生成器 aenx_brokenworld:broken_overworld 同时也是「玩家选的是破碎世界类型」的判据",
+    "   —— 见 BrokenWorld.isBrokenWorldType()。",
+    "详见 _docs/破碎世界.md"
+  ],
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "aenx_brokenworld:broken_overworld",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:overworld"
+        },
+        "settings": "aenx_brokenworld:broken_overworld"
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:nether"
+        },
+        "settings": "minecraft:nether"
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:the_end"
+        },
+        "settings": "minecraft:end"
+      }
+    }
+  }
+}
