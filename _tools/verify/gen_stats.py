@@ -40,6 +40,9 @@ ISLAND_MARKERS = {
     "minecraft:brain_coral_block", "minecraft:bubble_coral_block",
     "minecraft:fire_coral_block", "minecraft:horn_coral_block",
     "minecraft:tube_coral", "minecraft:brain_coral", "minecraft:sugar_cane",
+    # 苔藓水洞岛（skyblock_lush）
+    "minecraft:moss_block", "minecraft:flowering_azalea",
+    "minecraft:spore_blossom", "minecraft:sweet_berry_bush",
 }
 
 
