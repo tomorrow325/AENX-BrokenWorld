@@ -8,6 +8,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -33,12 +34,13 @@ import java.util.Optional;
  *
  * <table border="1">
  *   <tr><th>概率</th><th>类型</th><th>内容</th></tr>
- *   <tr><td>40%</td><td>甘蔗水岛</td><td>{@code maixr:skyblock_water}（玩家提供）</td></tr>
- *   <tr><td>15%</td><td>梦晶岛</td><td>{@code maixr:skyblock_dream}（玩家提供）</td></tr>
- *   <tr><td>12%</td><td>末地小岛</td><td>{@code maixr:skyblock_end}（玩家提供）</td></tr>
- *   <tr><td>11%</td><td>下界小岛</td><td>{@code maixr:skyblock_nether}（玩家提供）</td></tr>
+ *   <tr><td>40%</td><td>甘蔗水岛</td><td>{@code aenx_brokenworld:skyblock_water}（玩家提供）</td></tr>
+ *   <tr><td>15%</td><td>梦晶岛</td><td>{@code aenx_brokenworld:skyblock_dream}（玩家提供）</td></tr>
+ *   <tr><td>12%</td><td>末地小岛</td><td>{@code aenx_brokenworld:skyblock_end}（玩家提供）</td></tr>
+ *   <tr><td>11%</td><td>下界小岛</td><td>{@code aenx_brokenworld:skyblock_nether}（玩家提供）</td></tr>
  *   <tr><td>11%</td><td>沙漠小岛</td><td>砂岩 + 仙人掌（程序生成）</td></tr>
  *   <tr><td>11%</td><td>水族馆</td><td><b>球形玻璃罩</b>，内部充满水 + 海带 + 多种珊瑚</td></tr>
+ *   <tr><td>—</td><td>苔藓水洞岛</td><td>{@code aenx_brokenworld:skyblock_lush}（权重 1.0，并入外岛权重池，约占 11.9%）</td></tr>
  * </table>
  */
 public final class SurfaceLakes {
@@ -54,7 +56,20 @@ public final class SurfaceLakes {
      * 1/4，故取 4。门控用区块坐标的确定性哈希，与类型分派
      * （{@code floorMod(x*7+z*11, 100)}）互相独立——被跳过的区块不改变类型归属。</p>
      */
-    public static final int ISLAND_CHUNK_DENOMINATOR = 4;
+    public static final int ISLAND_CHUNK_DENOMINATOR = 6;
+    /**
+     * 主岛（SkyblockBuilder {@code 主岛/main.nbt}）的基准高度。
+     *
+     * <p>低空伴生岛（{@link #lowRing}）与主岛<b>同高度</b>生成在它四周 ——
+     * 玩家从主岛往外看就能看到一圈同高的伴生岛，而不是孤零零悬在绝壁上。</p>
+     */
+    public static final int MAIN_ISLAND_Y = 200;
+    /** 低空伴生岛的数量（绕主岛一圈）。 */
+    public static final int RING_ISLAND_COUNT = 8;
+    /** 低空伴生岛到主岛中心的最近距离（格）。 */
+    private static final int RING_RADIUS_BASE = 80;
+    /** 交替圈层半径增量（偶数序号 +32，形成两圈错落）。 */
+    private static final int RING_RADIUS_STEP = 32;
     /**
      * 程序生成岛（沙漠/水族馆）的净空盒高度。
      * 实际最高点：沙漠沙丘 y+3；水族馆球心 y+2r(r=5)=y+10 + 海带最高 y+12。
@@ -70,6 +85,44 @@ public final class SurfaceLakes {
     /** 程序生成岛（沙漠/水族馆）的半径。 */
     private static final int R = 4;
 
+    /**
+     * 四座新伴生岛模板（数据包 {@code aenx_brokenworld:skyblock_*}）。
+     *
+     * <p>权重基准：普通伴生岛<b>每一种</b>记 1.0（六型合计 6.0）。
+     * 新岛相对权重 cooking 0.8 / anvi 0.4 / frame 0.2 ——
+     * 被抽中后落在同一个「每区块最多一座」的位置上，不额外增加密度。</p>
+     *
+     * <p><b>skyblock_grt 已按需求撤下权重</b>（先不生成）。模板文件仍保留在
+     * {@code resources/data/aenx_brokenworld/structure/skyblock_grt.nbt}，恢复只需把它加回
+     * 下面两个数组并补回 0.05 的权重。</p>
+     */
+    private static final String[] EXTRA_TEMPLATES = {
+            "skyblock_cooking", "skyblock_anvi", "skyblock_frame", "skyblock_lush"};
+    /** 苔藓水洞岛权重 1.0 —— 与「普通岛每种 1.0」同权重（玩家 2026-11-23 裁定）。 */
+    private static final double[] EXTRA_WEIGHTS = {0.8D, 0.4D, 0.2D, 1.0D};
+    /** 普通六型（水/梦/末地/下界/沙漠/水族馆）合计权重：每种 1.0。 */
+    private static final double NORMAL_TOTAL_WEIGHT = 6.0D;
+
+    /** 按权重抽新岛模板；返回 {@code null} 表示走普通六型。 */
+    private static String pickWeightedTemplate(RandomSource rnd) {
+        double total = NORMAL_TOTAL_WEIGHT;
+        for (double w : EXTRA_WEIGHTS) {
+            total += w;
+        }
+        double r = rnd.nextDouble() * total;
+        if (r < NORMAL_TOTAL_WEIGHT) {
+            return null;
+        }
+        r -= NORMAL_TOTAL_WEIGHT;
+        for (int i = 0; i < EXTRA_WEIGHTS.length; i++) {
+            if (r < EXTRA_WEIGHTS[i]) {
+                return EXTRA_TEMPLATES[i];
+            }
+            r -= EXTRA_WEIGHTS[i];
+        }
+        return EXTRA_TEMPLATES[EXTRA_TEMPLATES.length - 1];
+    }
+
     private SurfaceLakes() {
     }
 
@@ -81,6 +134,9 @@ public final class SurfaceLakes {
         ChunkPos cp = chunk.getPos();
         int minX = cp.getMinBlockX();
         int minZ = cp.getMinBlockZ();
+
+        // ★ 低空伴生岛：主岛四周、与主岛同高（不受下面的高空频率门控影响）
+        lowRing(level, chunk);
 
         // ★ 频率门控：每 ISLAND_CHUNK_DENOMINATOR 个区块约 1 座。
         //   用区块坐标的确定性哈希（与下面类型分派的判据互相独立）——
@@ -96,17 +152,23 @@ public final class SurfaceLakes {
         RandomSource rnd = RandomSource.create(
                 level.getSeed() * 31L + cp.x * 341873128712L + cp.z * 132897987541L + 0x5EEDL);
 
+        // ★ 权重抽签：普通岛（六型各 1.0） vs 新岛（cooking 0.8 / anvi 0.4 / frame 0.2 / grt 0.05）
+        String extra = pickWeightedTemplate(rnd);
         int variant = Math.floorMod(cp.x * 7L + cp.z * 11L, 100);
-        String nbt = null;
-        if (variant < 40) {
-            nbt = "skyblock_water";
-        } else if (variant < 55) {
-            nbt = "skyblock_dream";
-        } else if (variant < 67) {
-            nbt = "skyblock_end";
-        } else if (variant < 78) {
-            nbt = "skyblock_nether";
+        String nbt = extra;
+        if (nbt == null) {
+            if (variant < 40) {
+                nbt = "skyblock_water";
+            } else if (variant < 55) {
+                nbt = "skyblock_dream";
+            } else if (variant < 67) {
+                nbt = "skyblock_end";
+            } else if (variant < 78) {
+                nbt = "skyblock_nether";
+            }
         }
+        // ★ 朝向自由：每座岛随机一个水平旋转（0/90/180/270）
+        Rotation rotation = Rotation.values()[rnd.nextInt(4)];
         // NBT 岛用 12×12 候选位（模板最大 10×10，留边）；程序岛要覆盖水族馆
         // 球壳的完整水平跨度：球心 cx±(R+1) = 2R+3 格宽（10 格装不下）。
         int need = (nbt != null) ? 12 : R * 2 + 3;
@@ -147,7 +209,7 @@ public final class SurfaceLakes {
                     continue;
                 }
                 if (template != null) {
-                    placeNbt(level, template, originX, baseY, originZ, need);
+                    placeNbt(level, template, originX, baseY, originZ, need, rotation);
                 } else if (variant < 89) {
                     buildDesert(level, originX + need / 2, baseY, originZ + need / 2, rnd);
                 } else {
@@ -155,6 +217,81 @@ public final class SurfaceLakes {
                 }
                 return;   // 每区块最多一座
             }
+        }
+    }
+
+    /**
+     * 低空伴生岛：绕主岛（{@link #MAIN_ISLAND_Y}）一圈，与主岛同高度。
+     *
+     * <p>位置完全确定：第 i 座落在角度 {@code i*360/RING_ISLAND_COUNT}、半径
+     * {@code RING_RADIUS_BASE (+RING_RADIUS_STEP 隔一个)} 处，坐标归到所属区块，
+     * 由<b>那个区块</b>的生成调用负责放置（每座只落一次，天然去重）。</p>
+     *
+     * <p>净空只读本区块：岛体占位 {@code 12×12}（NBT）或 {@code (2R+3)²}（程序岛），
+     * 原点从区块内 +2 开始，正好不越界。</p>
+     */
+    private static void lowRing(WorldGenLevel level, ChunkAccess chunk) {
+        ServerLevel server = level.getLevel() instanceof ServerLevel sl ? sl : null;
+        if (server == null) {
+            return;
+        }
+        ChunkPos cp = chunk.getPos();
+        for (int i = 0; i < RING_ISLAND_COUNT; i++) {
+            double angle = Math.toRadians(i * (360.0D / RING_ISLAND_COUNT));
+            int radius = RING_RADIUS_BASE + (i % 2) * RING_RADIUS_STEP;
+            int px = (int) Math.round(Math.cos(angle) * radius);
+            int pz = (int) Math.round(Math.sin(angle) * radius);
+            if (Math.floorDiv(px, 16) != cp.x || Math.floorDiv(pz, 16) != cp.z) {
+                continue;
+            }
+            RandomSource rnd = RandomSource.create(
+                    level.getSeed() * 131L + i * 7919L + 0x5A17L);
+            // ★ 低空环岛与高空岛共用同一套权重（普通六型 + cooking/anvi/frame/grt）
+            String nbt = pickWeightedTemplate(rnd);
+            int variant = Math.floorMod(i * 37L + 11L, 100);
+            if (nbt == null) {
+                if (variant < 40) {
+                    nbt = "skyblock_water";
+                } else if (variant < 55) {
+                    nbt = "skyblock_dream";
+                } else if (variant < 67) {
+                    nbt = "skyblock_end";
+                } else if (variant < 78) {
+                    nbt = "skyblock_nether";
+                }
+            }
+            int need = (nbt != null) ? 12 : R * 2 + 3;
+            int clearH = PROGRAM_ISLAND_HEIGHT;
+            int clearDepth = PROGRAM_ISLAND_DEPTH;
+            StructureTemplate template = null;
+            if (nbt != null) {
+                Optional<StructureTemplate> opt = server.getStructureManager()
+                        .get(ResourceLocation.fromNamespaceAndPath(AenxBrokenWorldMod.NS, nbt));
+                if (opt.isEmpty()) {
+                    return;
+                }
+                template = opt.get();
+                clearH = template.getSize().getY();
+                clearDepth = 0;
+            }
+            int originX = cp.getMinBlockX() + 2;
+            int originZ = cp.getMinBlockZ() + 2;
+            if (MAIN_ISLAND_Y + clearH >= level.getMaxBuildHeight()) {
+                return;
+            }
+            if (!isClearVolume(chunk, originX, MAIN_ISLAND_Y - clearDepth, originZ,
+                    need, need, clearDepth + clearH)) {
+                return;
+            }
+            if (template != null) {
+                placeNbt(level, template, originX, MAIN_ISLAND_Y, originZ, need,
+                        Rotation.values()[rnd.nextInt(4)]);
+            } else if (variant < 89) {
+                buildDesert(level, originX + need / 2, MAIN_ISLAND_Y, originZ + need / 2, rnd);
+            } else {
+                buildAquarium(level, originX + need / 2, MAIN_ISLAND_Y, originZ + need / 2, rnd);
+            }
+            return;
         }
     }
 
@@ -183,10 +320,11 @@ public final class SurfaceLakes {
     }
 
     private static void placeNbt(WorldGenLevel level, StructureTemplate template,
-                                 int x, int y, int z, int need) {
+                                 int x, int y, int z, int need, Rotation rotation) {
         Vec3i size = template.getSize();
-        BlockPos origin = new BlockPos(x + need / 2 - size.getX() / 2, y, z + need / 2 - size.getZ() / 2);
-        template.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), 2);
+        BlockPos origin = new BlockPos(x + (need - size.getX()) / 2, y, z + (need - size.getZ()) / 2);
+        StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation);
+        template.placeInWorld(level, origin, origin, settings, level.getRandom(), 2);
     }
 
     /**

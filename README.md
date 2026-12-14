@@ -4,7 +4,7 @@ NeoForge **1.21.1** 的「破碎世界」地形模组，从 [Maixr Core](https:/
 
 - **modid**：`aenx_brokenworld`
 - **资源命名空间**：`aenx_brokenworld`
-- **版本**：1.0.0
+- **版本**：1.1.0
 - **依赖**：Minecraft 1.21.1、NeoForge ≥21.1.0（开发环境 21.1.234）
   - **不依赖 AE2**（从 Maixr Core 拆出时已剥离）
   - **可选**：SkyblockBuilder —— 仅 `broken_skyblock` 生成器与遗留维度
@@ -90,7 +90,7 @@ y = -50 到 300 的细长裂缝状石脉，每 4×4 区块一条，长 96–224 
 
 - **裂缝桥**：生成期必定启用，每区块最多 6 座石砖桥，跨 2–12 格裂缝，仅在地面 y ≤ 100 处
 - **碎片道路网**：可选（`bridgesEnabled`，默认关），A* 寻路 + SavedData 去重
-- **伴生浮岛**：y = 250–300，六种类型，约每 4 区块一座，带净空检测避免与天空结构/矿脉重叠
+- **伴生浮岛**：y = 250–300，六种普通型 + 外岛权重池（cooking 0.8 / anvi 0.4 / frame 0.2 / lush 1.0；grt 模板保留未启用），约每 6 区块一座，带净空检测避免与天空结构/矿脉重叠；另有绕主岛 y=200 的低空环绕圈 8 座（同一权重池）
 - **晶洞清理**：生成期强制清理；加载期扫描由 `geodeCleanupEnabled` 控制（默认关）
 
 ### 5. 出生点接管
@@ -105,7 +105,7 @@ y = -50 到 300 的细长裂缝状石脉，每 4×4 区块一条，长 96–224 
 ./gradlew build
 ```
 
-- 输出：`build/libs/AENX-BrokenWorld-1.21.1-1.0.0.jar`
+- 输出：`build/libs/AENX-BrokenWorld-1.21.1-1.1.0.jar`
 - JDK 21 + ModDevGradle 2.0.146
 - `libs/` 需要（编译期 `compileOnly`，不进 jar）：
   - `[空岛建立者] SkyblockBuilder-21.1.37.jar`（仅 `broken_skyblock` 生成器用）
