@@ -12,7 +12,10 @@ m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 
 MARKERS = {"minecraft:cactus","minecraft:dead_bush","minecraft:sugar_cane",
            "minecraft:kelp_plant","minecraft:brain_coral_block","minecraft:tube_coral_block",
-           "minecraft:glass","minecraft:lapis_block"}
+           "minecraft:glass","minecraft:lapis_block",
+           # 苔藓水洞岛（skyblock_lush）
+           "minecraft:moss_block","minecraft:flowering_azalea",
+           "minecraft:spore_blossom","minecraft:sweet_berry_bush"}
 
 def chunks(path):
     data = open(path, "rb").read()

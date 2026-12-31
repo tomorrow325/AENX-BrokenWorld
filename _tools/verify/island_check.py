@@ -15,6 +15,8 @@ KIND_MARKERS = {
     "沙漠沙丘岛": {"minecraft:cactus", "minecraft:dead_bush"},
     "水族馆": {"minecraft:kelp_plant", "minecraft:brain_coral_block", "minecraft:tube_coral_block"},
     "甘蔗水岛/梦晶岛/末地/下界": {"minecraft:sugar_cane"},
+    "苔藓水洞岛": {"minecraft:moss_block", "minecraft:flowering_azalea",
+                   "minecraft:spore_blossom", "minecraft:sweet_berry_bush"},
 }
 ALL_MARKERS = set().union(*KIND_MARKERS.values())
 

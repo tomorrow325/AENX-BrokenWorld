@@ -1,6 +1,6 @@
 # AENX BrokenWorld — Agent 指南
 
-Minecraft NeoForge 1.21.1「破碎世界」地形模组（modid `aenx_brokenworld`，v1.0.0）。
+Minecraft NeoForge 1.21.1「破碎世界」地形模组（modid `aenx_brokenworld`，v1.1.0）。
 Java 21 + ModDevGradle 2.0.146。**从 Maixr Core 2.4.0 拆出**，只含地形，不含玩偶与命令。
 
 ## 关键约束
@@ -32,7 +32,7 @@ Java 21 + ModDevGradle 2.0.146。**从 Maixr Core 2.4.0 拆出**，只含地形�
 ```
 
 - JDK 21 在 `D:\dev-env\.jdks\ms-21.0.12`，`GRADLE_USER_HOME=D:\dev-env\gradle`
-- 输出 `build/libs/AENX-BrokenWorld-1.21.1-1.0.0.jar`
+- 输出 `build/libs/AENX-BrokenWorld-1.21.1-1.1.0.jar`
 - `libs/` 需要 SkyblockBuilder + LibX（均在 `.gitignore`）
 - `_maven/` 离线镜像存在才启用
 - dev 运行从 `run/mods/` 发现模组，`syncDevMods` 自动同步

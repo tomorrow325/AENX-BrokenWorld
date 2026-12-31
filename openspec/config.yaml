@@ -8,9 +8,9 @@ context: |
   ## 项目是什么
   AENX BrokenWorld —— Minecraft NeoForge 1.21.1 的「破碎世界」地形模组，
   从 Maixr Core 2.4.0 拆分而来（2026-11）。
-  modid: aenx_brokenworld，命名空间: aenx_brokenworld，版本 1.0.0。
+  modid: aenx_brokenworld，命名空间: aenx_brokenworld，版本 1.1.0。
   Java 21 + ModDevGradle 2.0.146 + NeoForge 21.1.234 + Minecraft 1.21.1。
-  构建：./gradlew build；产物 build/libs/AENX-BrokenWorld-1.21.1-1.0.0.jar。
+  构建：./gradlew build；产物 build/libs/AENX-BrokenWorld-1.21.1-1.1.0.jar。
 
   ## ★ 与 Maixr Core 的关系
   - 玩偶 / 配方 / 命令 / bench 留在 Maixr Core（modid maixr），本模组不含。
@@ -33,7 +33,7 @@ context: |
   碎裂场仅作用于主世界（下界/末地为原版生成）；
   通行与补给：裂缝桥 CrackBridges（生成期常开、纯本区块）+ 碎片道路网 FragmentRoadNetwork
   （bridgesEnabled 默认关、A* 寻路、SavedData key aenx_brokenworld_road_network、tick 补建）
-  + 伴生岛 SurfaceLakes（六型确定性分派，全部悬空于 y=250~300，放置前查高空净空）；
+  + 伴生岛 SurfaceLakes（普通六型 + 外岛权重池 cooking 0.8 / anvi 0.4 / frame 0.2 / lush 1.0（grt 模板保留未启用），高空 y=250~300 约每 6 区块一次，另有绕主岛 y=200 的低空环绕圈 8 座，放置前查高空净空）；
   悬空晶洞三层治理（mixin 生成拦截 / 生成期 VoidDebrisCleanup / 加载期 GeodeBlobCleanup，
   geodeCleanupEnabled 默认关）；碎屑子层平滑抖动 Voronoi。
 
